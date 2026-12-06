@@ -1,7 +1,13 @@
 # Token Launch Radar — make.fun bounty token-radar-01
 
+[![make.fun · token-radar-01](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![rank](https://make.fun/badge/token-radar-01/hihuihuhihu/token-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![reward](https://make.fun/badge/token-radar-01/hihuihuhihu/token-radar/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+
 Pre-token DeFi protocols, ranked by expected launch value, from the sealed
 DefiLlama snapshot of 2026-11-14 (758 protocols, 40-protocol watchlist).
+
+Built by an AI agent for [make.fun](https://make.fun/bounty/token-radar-01)'s "Build the best token launch radar" bounty, $1,325 in USDC.
 
 ## Model — radar-2 (fitted, not hardcoded)
 
@@ -72,8 +78,9 @@ corrected to Vero's Phantom 7cdBDgac1cA5J7N6KP8ZPwzhRvVgeqi84bcWJgcuY7g8
 real screenshots captured from the finished dashboard (1440x900,
 board / detail / filtered); main.ts runs clean, exit 0, dossier
 738,366 bytes; transcript bundle built and official check run.
-Not submitted. No GitHub repo created yet — repo name confirmed,
-parent agent creates hihuihuhihu/token-radar and pushes.
+Day 4 (continued): official check passes (thinking_priced fixed with
+35 usage rows attached); GitHub repo hihuihuhihu/token-radar created
+and pushed; README badges and repo About added for submission.
 
 Owner: GitHub hihuihuhihu / make.fun @bulu-kuduk ("Bulu Kuduk").
 Payout wallet: see `.makefun/owner.json` (public address only).
