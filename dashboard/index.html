@@ -9,7 +9,7 @@
 <body>
 <header>
   <h1>Token Launch Radar</h1>
-  <p class="sub">Pre-token DeFi protocols, ranked by expected launch value. Snapshot 2026-11-14 (DefiLlama). Model radar-4.</p>
+  <p class="sub">Pre-token DeFi protocols, ranked by expected launch value. Snapshot 2026-11-14 (DefiLlama). Model radar-5 — same Huber fit and peer odds as radar-4, plus pro-rata farm economics and a TVL sensitivity table.</p>
   <p id="audit" class="audit"></p>
   <section class="cover" aria-label="Top 10 at a glance">
     <h2>Top 10 at a glance</h2>
@@ -42,18 +42,28 @@
     <thead><tr>
       <th data-k="rank">Rank</th><th data-k="name">Protocol</th><th data-k="category">Category</th>
       <th data-k="chain">Chain</th><th data-k="tvl_usd">TVL</th><th data-k="change_7d">7d</th>
-      <th data-k="age_days">Age</th><th data-k="comps_implied_usd">Comps-implied</th>
-      <th data-k="implied_value_usd">Expected value</th><th data-k="launch_odds">Launch odds</th>
-      <th data-k="rank_lo">Rank interval</th><th data-k="verdict">Verdict</th>
+      <th data-k="age_days">Age</th><th data-k="comps_implied_usd">Comps</th>
+      <th data-k="implied_value_usd">Expected</th><th data-k="ev_per_tvl_usd">EV / $1 TVL</th><th data-k="launch_odds">Odds</th>
+      <th data-k="rank_lo">Rank range</th><th data-k="verdict">Verdict</th>
     </tr></thead>
     <tbody></tbody>
   </table>
   </div>
   <p id="count"></p>
+  <section aria-label="Pro-rata farm economics">
+    <h2>Pro-rata farm economics — top 10</h2>
+    <p class="sub">If a future distribution were ever shared pro-rata to TVL, a position of the plan's size would own the share shown. The break-even column is the total a distribution would have to reach for that share to cover the gas cost — arithmetic on the row's own numbers, not a claim about any distribution size. The snapshot says nothing about distribution size, and no airdrop is promised.</p>
+    <div class="tablewrap"><table id="prorata"><thead><tr><th>Rank</th><th>Protocol</th><th>Position</th><th>Gas</th><th>Share of TVL</th><th>EV / $1 TVL</th><th>Break-even distribution</th><th>Break-even as % of comps-implied</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section aria-label="TVL sensitivity">
+    <h2>Sensitivity: TVL ±20%</h2>
+    <p class="sub">The whole board re-scored with every protocol's TVL moved 20% down / up, under the unchanged radar-4 fit (peer odds re-evaluated at the changed TVL). Day 2's sensitivity instead moved the growth weight and maturity correction ±20% on the old OLS fit: the top 10 did not change at all for growth, and only flux-finance entered (lightning-network left) at maturity +20%.</p>
+    <div class="tablewrap"><table id="sens"><thead><tr><th>Scenario</th><th>Top 10</th><th>Entered</th><th>Left</th><th>Max rank shift</th><th>Mean |shift|</th></tr></thead><tbody></tbody></table></div>
+  </section>
   <section id="detail"><h2>Protocol detail</h2><p>Click a row to see its snapshot figures, comps position, model breakdown, farm plan and cost.</p></section>
   <section><h2>Live-token protocols (already trading &mdash; not ranked)</h2><p class="sub">These record a token, so they are the comps the model learns from &mdash; not launches to farm. The 24 largest by market cap are shown.</p><ul id="live"></ul></section>
 </main>
-<footer><p>Token Launch Radar, model radar-4. Built from the sealed snapshot of 2026-11-14 only: no live prices, no network. A protocol is called pre-token only because its DefiLlama record carries no token &mdash; the record is not proof it has none.</p></footer>
+<footer><p>Token Launch Radar, model radar-5 (radar-4 fit, presentation-only changes). Built from the sealed snapshot of 2026-11-14 only: no live prices, no network. A protocol is called pre-token only because its DefiLlama record carries no token &mdash; the record is not proof it has none.</p></footer>
 <script src="../data.js"></script>
 <script src="app.js"></script>
 </body>

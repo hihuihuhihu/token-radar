@@ -20,8 +20,9 @@ h3{font-size:15px;margin:18px 0 6px}
 .check{display:flex;gap:6px;align-items:center;color:var(--mut)}
 main{padding-bottom:16px}
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
-table{width:100%;border-collapse:collapse;background:var(--panel)}
-th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+table{width:100%;border-collapse:collapse;background:var(--panel);font-size:13.5px}
+th,td{padding:7px 6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+#board td:nth-child(2),#board td:nth-child(3){white-space:normal}
 th{cursor:pointer;color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;user-select:none}
 th.sorted{color:var(--acc)}
 th.sorted::after{content:" ▾"}

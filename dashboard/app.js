@@ -52,6 +52,36 @@
       top10El.appendChild(li);
     });
   }
+  var prorataEl = document.querySelector("#prorata tbody");
+  if (prorataEl) {
+    rows.slice().sort(function (a, b) { return a.rank - b.rank; }).slice(0, 10).forEach(function (r) {
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td>" + r.rank + "</td><td><strong>" + esc(r.name) + "</strong></td>" +
+        "<td class='num'>$" + (r.farm_capital_usd || capitalFor(r.tvl_usd)) + "</td>" +
+        "<td class='num'>$" + (r.farm_cost_usd || 19) + "</td>" +
+        "<td class='num'>" + (r.farm_share_pct * 100).toFixed(6) + "%</td>" +
+        "<td class='num'>$" + r.ev_per_tvl_usd.toFixed(2) + "</td>" +
+        "<td class='num'><strong>" + fmt$(r.farm_breakeven_distribution_usd) + "</strong></td>" +
+        "<td class='num'>" + r.farm_breakeven_pct_of_comps.toFixed(1) + "%</td>";
+      prorataEl.appendChild(tr);
+    });
+  }
+  var sensEl = document.querySelector("#sens tbody");
+  if (sensEl && D.sensitivity_tvl) {
+    [D.sensitivity_tvl.down20, D.sensitivity_tvl.up20].forEach(function (s) {
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td>" + esc(s.scenario) + "</td><td>" + s.top10.length + " of 10 unchanged (" + s.top10.filter(function (slug) {
+          return rows.slice().sort(function (a, b) { return a.rank - b.rank; }).slice(0, 10).some(function (r) { return r.slug === slug; });
+        }).length + " same protocols)</td>" +
+        "<td>" + (s.entered_top10.length ? s.entered_top10.map(esc).join(", ") : "—") + "</td>" +
+        "<td>" + (s.left_top10.length ? s.left_top10.map(esc).join(", ") : "—") + "</td>" +
+        "<td class='num'>" + s.max_abs_shift_top10 + "</td>" +
+        "<td class='num'>" + s.mean_abs_shift_top10.toFixed(2) + "</td>";
+      sensEl.appendChild(tr);
+    });
+  }
   document.getElementById("audit").textContent =
     (D.total_protocols || 758) + " protocols audited · " + D.watchlist_size + "/" + D.watchlist_size +
     " watchlist covered · " + D.board_size + " ranked rows (" + D.early_size + " early below the floor) · " +
@@ -105,6 +135,7 @@
         "<td class='num'>" + fmtTvl(r.tvl_usd) + "</td><td class='num'>" + fmtPct(r.change_7d) + "</td>" +
         "<td class='num'>" + fmtAge(r.age_days) + "</td><td class='num'>" + fmt$(r.comps_implied_usd) + "</td>" +
         "<td class='num'><strong>" + fmt$(r.implied_value_usd) + "</strong></td>" +
+        "<td class='num'>$" + (r.ev_per_tvl_usd === undefined ? "—" : r.ev_per_tvl_usd.toFixed(2)) + "</td>" +
         "<td class='num'>" + Math.round(r.launch_odds * 100) + "%</td><td class='num'>" + fmtInterval(r) + "</td>" +
         "<td class='verdict-" + r.verdict + "'>" + r.verdict + "</td>";
       tr.addEventListener("click", function () {
@@ -167,6 +198,24 @@
       "<p><strong>Rank interval:</strong> " + intervalLine + " Verdict <strong class='verdict-" + r.verdict + "'>" + r.verdict + "</strong> " +
       "(Farm at $10M+ expected value, Watch at $2M+). The interval, not the single rank, is the honest claim: " +
       "the regression's held-out R&sup2; is 0.15 on one fold and &minus;0.05 on the other, and the peer-odds AUC is 0.75 / 0.73 held out, so nearby ranks are close calls.</p>" +
+      "<h3>Pro-rata farm economics</h3>" +
+      "<p>Arithmetic on this row's own numbers — no distribution size is claimed, because the snapshot says nothing about one. " +
+      "If a future distribution were ever shared pro-rata to TVL, a $" + capital + " position would be " +
+      (r.farm_share_pct * 100).toFixed(6) + "% of this protocol's TVL, so its share of a distribution totalling $D would be $" + capital + " / TVL × $D. " +
+      "The distribution would have to total at least <strong>" + fmt$(r.farm_breakeven_distribution_usd) + "</strong> for that share to cover the $" + (r.farm_cost_usd || 19) +
+      " of gas — that is " + r.farm_breakeven_pct_of_comps.toFixed(1) + "% of the comps-implied value. " +
+      "Expected launch value per $1 of TVL is $" + r.ev_per_tvl_usd.toFixed(2) + ".</p>" +
+      "<table class='factors'><thead><tr><th>Scenario: share of comps-implied value ever distributed pro-rata to TVL</th><th>Your share</th><th>Net of gas</th></tr></thead><tbody>" +
+      [1, 5, 10].map(function (pct) {
+        var share = r.comps_implied_usd * pct / 100 * capital / r.tvl_usd;
+        var net = share - (r.farm_cost_usd || 19);
+        return "<tr><td>" + pct + "% of comps-implied value (" + fmt$(r.comps_implied_usd * pct / 100) + ")</td><td>" + fmt$(share) + "</td><td>" + (net >= 0 ? "+" : "−") + fmt$(Math.abs(net)) + "</td></tr>";
+      }).join("") + "</tbody></table>" +
+      "<p>Scenarios, not forecasts: the percentages are arithmetic what-ifs, and no airdrop is promised.</p>" +
+      "<h3>TVL sensitivity (±20%)</h3>" +
+      "<p>Re-scoring this protocol with its TVL 20% lower / higher (same Huber curve and peer odds, odds re-evaluated at the changed TVL): expected value " +
+      fmt$(r.ev_tvl_down20_usd) + " / " + fmt$(r.ev_tvl_up20_usd) + " vs " + fmt$(r.implied_value_usd) + " at the snapshot TVL. " +
+      "The whole board moves the same way — see the sensitivity table under the board.</p>" +
       "<h3>Farm plan</h3><ol>" + (steps || "<li>Farm plan is in board.json for this row.</li>") + "</ol>" +
       "<p class='cost'>Cost summary: about $" + (r.farm_cost_usd || 19) + " out of pocket (gas across setup and weekly actions); $" + capital +
       " of capital stays in the position for at least " + hold + " days and is not spent. No fee to check a points page, and never pay to claim.</p>" +

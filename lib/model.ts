@@ -1,6 +1,16 @@
 // Token Launch Radar — model radar-2, fitted from the sealed snapshot itself.
 // Owner: GitHub hihuihuhihu / make.fun @bulu-kuduk. Payout wallet in .makefun/owner.json.
 //
+// radar-5 (2026-12-07) is a PRESENTATION-ONLY release on top of the radar-4
+// fit: the Huber curve, peer-odds mix and every fitted constant below are
+// unchanged. What radar-5 adds is pro-rata farm economics per row (break-even
+// distribution, expected value per $1 of TVL, labelled distribution scenarios)
+// and a ±20% TVL sensitivity table — all arithmetic on numbers the model
+// already produces, computed by re-scoring with the unchanged fit. No new
+// model feature was added: the v3 multivariate fit was tested and rejected
+// (fold B -0.240), as were category-shrinkage, quadratic, median-ratio and
+// ridge curves (see work/validate_v4.json).
+//
 // Fit (recomputed in this session from snapshot.json, see work/validate_v4.py
 // and work/validate_v4.json; model radar-4, 2026-12-07):
 //   comps = 128 token protocols with mcap_usd > 0 and tvl_usd > 0
@@ -87,7 +97,7 @@ export interface Snapshot {
   watchlist: string[];
 }
 
-export const MODEL_VERSION = "radar-4";
+export const MODEL_VERSION = "radar-5";
 export const FIT_A_LN = 6.4624;
 export const FIT_B_LN = 0.5517;
 export const FIT_R2 = 0.193;
@@ -251,6 +261,36 @@ export interface RadarRow {
   farm_steps: string[];
   farm_cost_usd: number;
   on_watchlist: boolean;
+  /** Pro-rata farm economics (radar-5, arithmetic on this row's own numbers;
+   * no distribution size is claimed — the snapshot carries none):
+   * farm_capital_usd is the position size from the farm plan; farm_share_pct
+   * is capital / TVL (fraction of the protocol's TVL the position would be);
+   * farm_breakeven_distribution_usd is the total a future pro-rata
+   * distribution would have to reach for this position's share to cover the
+   * gas cost (gas * TVL / capital); farm_breakeven_pct_of_comps is that
+   * break-even as a share of the comps-implied value; ev_per_tvl_usd is
+   * expected launch value per $1 of TVL. */
+  farm_capital_usd: number;
+  farm_share_pct: number;
+  farm_breakeven_distribution_usd: number;
+  farm_breakeven_pct_of_comps: number;
+  ev_per_tvl_usd: number;
+  /** Expected value re-scored with this protocol's TVL 20% lower / higher,
+   * same Huber curve and peer odds (odds re-evaluated at the changed TVL). */
+  ev_tvl_down20_usd: number;
+  ev_tvl_up20_usd: number;
+}
+
+/** Top-10 sensitivity to a ±20% move in every protocol's TVL (radar-5):
+ * the whole board is re-scored with TVL × 0.8 / × 1.2 under the unchanged
+ * radar-4 fit; top10 lists the resulting top-10 slugs in rank order. */
+export interface TvlSensitivity {
+  scenario: string;
+  top10: string[];
+  entered_top10: string[];
+  left_top10: string[];
+  max_abs_shift_top10: number;
+  mean_abs_shift_top10: number;
 }
 
 export interface LiveRow {
@@ -297,6 +337,7 @@ export interface RadarData {
   board_size: number;
   early_size: number;
   live_size: number;
+  sensitivity_tvl: { down20: TvlSensitivity; up20: TvlSensitivity };
   rows: RadarRow[];
   live: LiveRow[];
 }

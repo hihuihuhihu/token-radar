@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-board.ts";
 import { isRankable, typeLabel } from "./lib/classify.ts";
-import { farmCostUsd, farmSteps, stepText } from "./lib/farm.ts";
+import { capitalFor, farmCostUsd, farmSteps, stepText } from "./lib/farm.ts";
 import {
   boardIssue,
   dataScript,
@@ -51,6 +51,7 @@ import {
   type RadarData,
   type RadarRow,
   type Snapshot,
+  type TvlSensitivity,
 } from "./lib/model.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -144,6 +145,33 @@ const live: LiveRow[] = snapshot.protocols
   .slice(0, 24)
   .map((p) => ({ slug: p.slug, name: p.name, category: p.category, chains: p.chains, tvl_usd: p.tvl_usd, mcap_usd: p.mcap_usd, change_7d: p.change_7d }));
 
+// TVL sensitivity (radar-5): re-score every board protocol with its TVL
+// moved ±20% under the UNCHANGED radar-4 fit (scoreProtocol re-evaluates the
+// peer odds at the changed TVL too) and compare the resulting top 10 with
+// the point top 10. Pure arithmetic on the existing model — no refit, no new
+// feature. (Day 2's sensitivity covered growth weight and maturity ±20% on
+// the OLS fit; TVL ±20% was not run then, so it is computed here, fresh,
+// under the current fit.)
+const pointTop10 = new Set(scored.slice(0, 10).map(({ p }) => p.slug));
+function tvlSensitivity(factor: number, scenario: string): TvlSensitivity {
+  const rescored = scored
+    .map(({ p }) => ({ slug: p.slug, expected: scoreProtocol({ ...p, tvl_usd: p.tvl_usd * factor }, snapshot.as_of).expected }))
+    .sort((a, b) => b.expected - a.expected || (a.slug < b.slug ? -1 : 1));
+  const top10 = rescored.slice(0, 10).map((r) => r.slug);
+  const top10Set = new Set(top10);
+  const rankOf = new Map(rescored.map((r, i) => [r.slug, i + 1]));
+  const shifts = [...pointTop10].map((s) => Math.abs((rankOf.get(s) ?? 999) - (scored.findIndex(({ p }) => p.slug === s) + 1)));
+  return {
+    scenario,
+    top10,
+    entered_top10: top10.filter((s) => !pointTop10.has(s)),
+    left_top10: [...pointTop10].filter((s) => !top10Set.has(s)),
+    max_abs_shift_top10: Math.max(...shifts),
+    mean_abs_shift_top10: Math.round((shifts.reduce((a, b) => a + b, 0) / shifts.length) * 100) / 100,
+  };
+}
+const sensitivityTvl = { down20: tvlSensitivity(0.8, "TVL −20%"), up20: tvlSensitivity(1.2, "TVL +20%") };
+
 const radar: RadarData = {
   as_of: snapshot.as_of,
   source: snapshot.source,
@@ -178,7 +206,13 @@ const radar: RadarData = {
   board_size: board.length,
   early_size: board.length - snapshot.watchlist.length,
   live_size: live.length,
-  rows: board.map((r): RadarRow => ({
+  sensitivity_tvl: sensitivityTvl,
+  rows: board.map((r): RadarRow => {
+    const capital = capitalFor(index.get(r.slug)!);
+    const cost = farmCostUsd(index.get(r.slug)!);
+    const share = capital / r.tvl_usd;
+    const breakeven = Math.round((cost * r.tvl_usd) / capital);
+    return {
     rank: r.rank,
     slug: r.slug,
     name: r.name,
@@ -205,9 +239,17 @@ const radar: RadarData = {
     rank_top10_share: r.model.rank_interval_top10_share,
     verdict: verdictFor(r.implied_value_usd),
     farm_steps: r.farm_steps,
-    farm_cost_usd: farmCostUsd(index.get(r.slug)!),
+    farm_cost_usd: cost,
     on_watchlist: snapshot.watchlist.includes(r.slug),
-  })),
+    farm_capital_usd: capital,
+    farm_share_pct: Math.round(share * 1e8) / 1e8,
+    farm_breakeven_distribution_usd: breakeven,
+    farm_breakeven_pct_of_comps: Math.round((breakeven / r.model.comps_implied_usd) * 1000) / 10,
+    ev_per_tvl_usd: Math.round((r.implied_value_usd / r.tvl_usd) * 1e4) / 1e4,
+    ev_tvl_down20_usd: scoreProtocol({ ...index.get(r.slug)!, tvl_usd: r.tvl_usd * 0.8 }, snapshot.as_of).expected,
+    ev_tvl_up20_usd: scoreProtocol({ ...index.get(r.slug)!, tvl_usd: r.tvl_usd * 1.2 }, snapshot.as_of).expected,
+    };
+  }),
   live,
 };
 

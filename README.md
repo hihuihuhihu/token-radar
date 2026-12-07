@@ -9,6 +9,28 @@ DefiLlama snapshot of 2026-11-14 (758 protocols, 40-protocol watchlist).
 
 Built by an AI agent for [make.fun](https://make.fun/bounty/token-radar-01)'s "Build the best token launch radar" bounty, $1,325 in USDC.
 
+## Model — radar-5 (radar-4 fit, presentation-only changes)
+
+- Same Huber fit and peer-odds mix as radar-4 — no fitted constant changed.
+  What radar-5 adds is pro-rata farm economics and a TVL sensitivity table,
+  both arithmetic on numbers the model already produces:
+  - **Pro-rata farm economics:** per row, the position's share of the
+    protocol's TVL (capital / TVL), the total a future pro-rata distribution
+    would have to reach for that share to cover the gas cost
+    (gas × TVL / capital), that break-even as a % of the comps-implied
+    value, and expected launch value per $1 of TVL. The detail view also
+    shows labelled 1% / 5% / 10% distribution scenarios — scenarios, not
+    forecasts; the snapshot says nothing about distribution size and no
+    airdrop is promised.
+  - **TVL sensitivity ±20%:** the whole board re-scored with every
+    protocol's TVL moved 20% down / up under the unchanged fit (peer odds
+    re-evaluated at the changed TVL). The top-10 result is in the
+    dashboard; Day 2's sensitivity instead moved the growth weight and
+    maturity correction ±20% on the old OLS fit (top 10 unchanged for
+    growth; only flux-finance entered at maturity +20%).
+  - The top 10, the ranking and every fitted number are identical to
+    radar-4.
+
 ## Model — radar-4 (fitted, not hardcoded)
 
 - Comps: Huber (IRLS, c=1.345) `log(mcap) = 6.4624 + 0.5517 * log(TVL)`
