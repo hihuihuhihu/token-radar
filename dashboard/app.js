@@ -42,6 +42,16 @@
   cats.forEach(function (c) { var o = document.createElement("option"); o.textContent = c; catSel.appendChild(o); });
   var chains = Array.from(new Set(rows.reduce(function (acc, r) { return acc.concat(r.chains || []); }, []))).sort();
   chains.forEach(function (c) { var o = document.createElement("option"); o.textContent = c; chainSel.appendChild(o); });
+  var top10El = document.getElementById("top10");
+  if (top10El) {
+    rows.slice().sort(function (a, b) { return a.rank - b.rank; }).slice(0, 10).forEach(function (r) {
+      var li = document.createElement("li");
+      li.innerHTML = "<strong>#" + r.rank + " " + esc(r.name) + "</strong> — " + fmt$(r.implied_value_usd) +
+        " expected · odds " + Math.round(r.launch_odds * 100) + "% · TVL " + fmtTvl(r.tvl_usd) +
+        " · " + esc(r.category || "—");
+      top10El.appendChild(li);
+    });
+  }
   document.getElementById("audit").textContent =
     (D.total_protocols || 758) + " protocols audited · " + D.watchlist_size + "/" + D.watchlist_size +
     " watchlist covered · " + D.board_size + " ranked rows (" + D.early_size + " early below the floor) · " +
@@ -116,13 +126,13 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function showDetail(r) {
     var steps = (r.farm_steps || []).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
-    var base = Math.exp((fit.a_ln || 6.9646) + (fit.b_ln || 0.5223) * Math.log(r.tvl_usd));
+    var base = Math.exp((fit.a_ln || 6.4624) + (fit.b_ln || 0.5517) * Math.log(r.tvl_usd));
     var below = rows.filter(function (x) { return x.tvl_usd <= r.tvl_usd; }).length;
     var pctTvl = Math.round(below / rows.length * 100);
     var ratio = r.comps_implied_usd / r.tvl_usd;
     var cohortN = COHORT_N[r.cohort];
     var cohortLine = cohortN
-      ? "cohort " + esc(r.cohort) + ": " + Math.round(r.launch_odds * 100) + "% of " + cohortN + " protocols that old record a token"
+      ? "cohort " + esc(r.cohort) + " odds " + Math.round((r.cohort_odds || r.launch_odds) * 100) + "% (" + cohortN + " protocols that old); peer logistic " + Math.round((r.peer_odds || r.launch_odds) * 100) + "% (category " + esc(r.category || "—") + " token rate " + Math.round((r.cat_rate || 0.55) * 100) + "%); reported odds are the 50/50 mix"
       : "unknown age: the overall odds (" + Math.round(r.launch_odds * 100) + "% of all 758 protocols record a token)";
     var intervalLine = (r.rank_lo === null)
       ? "No bootstrap interval: outside the point top 20, where resampled ranks spread too wide to quote."
@@ -148,7 +158,7 @@
       "It records no token, so it is ranked as a launch; protocols that already trade are kept apart below.</p>" +
       "<h3>Why this rank — factor by factor</h3>" +
       "<table class='factors'><thead><tr><th>Step</th><th>Factor</th><th>Value</th></tr></thead><tbody>" +
-      "<tr><td>Comps base from TVL: exp(6.96 + 0.52 × ln TVL)</td><td>—</td><td>" + fmt$(base) + "</td></tr>" +
+      "<tr><td>Comps base from TVL: Huber exp(6.46 + 0.55 × ln TVL)</td><td>—</td><td>" + fmt$(base) + "</td></tr>" +
       "<tr><td>7d growth " + fmtPct(r.change_7d) + " (clamped, weight 0.5)</td><td>" + fmtMult(r.growth_multiplier) + "</td><td>" + fmt$(base * r.growth_multiplier) + "</td></tr>" +
       "<tr><td>Maturity: " + fmtAge(r.age_days) + " with no token</td><td>" + fmtMult(r.maturity_multiplier) + "</td><td>" + fmt$(base * r.growth_multiplier * r.maturity_multiplier) + "</td></tr>" +
       "<tr><td>Chain breadth: " + (r.chains || []).length + " chain(s)</td><td>" + fmtMult(r.breadth_multiplier) + "</td><td>" + fmt$(r.comps_implied_usd) + "</td></tr>" +
@@ -156,10 +166,14 @@
       "</tbody></table>" +
       "<p><strong>Rank interval:</strong> " + intervalLine + " Verdict <strong class='verdict-" + r.verdict + "'>" + r.verdict + "</strong> " +
       "(Farm at $10M+ expected value, Watch at $2M+). The interval, not the single rank, is the honest claim: " +
-      "the regression's held-out R&sup2; is 0.15 on one fold and &minus;0.08 on the other, so nearby ranks are close calls.</p>" +
+      "the regression's held-out R&sup2; is 0.15 on one fold and &minus;0.05 on the other, and the peer-odds AUC is 0.75 / 0.73 held out, so nearby ranks are close calls.</p>" +
       "<h3>Farm plan</h3><ol>" + (steps || "<li>Farm plan is in board.json for this row.</li>") + "</ol>" +
       "<p class='cost'>Cost summary: about $" + (r.farm_cost_usd || 19) + " out of pocket (gas across setup and weekly actions); $" + capital +
       " of capital stays in the position for at least " + hold + " days and is not spent. No fee to check a points page, and never pay to claim.</p>" +
+      "<p><strong>Break-even:</strong> farming only pays if the eventual distribution beats $" + (r.farm_cost_usd || 19) + " of gas — that is " +
+      Math.round((r.farm_cost_usd || 19) / capital * 100) + "% of the $" + capital + " position, over about " +
+      (0.25 + Math.ceil(hold / 7) * 10 / 60).toFixed(1) + " hours of active time (15 minutes to set up, 10 minutes a week). " +
+      "The snapshot says nothing about distribution size, so no airdrop value is claimed here; the break-even is the honest hurdle.</p>" +
       "<p style='color:var(--mut)'>No airdrop is promised. Costs are in the steps; capital stays in the position.</p>";
     detailEl.scrollIntoView({ block: "nearest" });
   }

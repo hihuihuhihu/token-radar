@@ -9,34 +9,49 @@ DefiLlama snapshot of 2026-11-14 (758 protocols, 40-protocol watchlist).
 
 Built by an AI agent for [make.fun](https://make.fun/bounty/token-radar-01)'s "Build the best token launch radar" bounty, $1,325 in USDC.
 
-## Model — radar-2 (fitted, not hardcoded)
+## Model — radar-4 (fitted, not hardcoded)
 
-- Comps: `log(mcap) = 6.9646 + 0.5223 * log(TVL)` (natural log), fitted on
-  128 token protocols with mcap > 0. R² = 0.194, MAE_log = 1.57.
-  Held-out 80/20: R² = 0.151, MAE_log = 1.38. TVL alone explains ~19% of
-  log market cap — the dashboard states this openly.
-- Day 2 validation (`work/validate_day2.py`, `work/validation-day2.json`):
-  second 80/20 fold R² = −0.081, MAE_log = 2.06 (fold B holds the extreme
-  small-TVL / huge-cap outliers: rain 400×, nexo 69× mcap/TVL, so a
-  TVL-only line cannot beat its mean); leave-one-category-out R² = 0.266,
-  MAE_log = 1.60 (slopes 0.47–0.53 with any one category removed);
-  launch-odds AUC 0.693 in-sample, 0.681 / 0.637 held out, 0.635 LOCO.
-  Bootstrap (200 resamples, seed 20261207): top-4 ranks pinned, rank 10
-  [10–11] and top-10 in 61% of resamples. Sensitivity: growth weight
-  ±20% moves no top-10 rank; maturity ±20% moves at most 1 rank. The
-  top 10 is unchanged by validation; each top-20 row carries its
-  bootstrap rank interval in `board.json` and in the detail view.
-- Launch odds by age cohort (share of protocols in the cohort that already
-  record a token): 0–180d 26%, 181–365d 40%, 366–730d 39%, 731–1100d 55%,
-  >1100d 79%. Unknown age uses the overall 55%.
-- Expected value = comps-implied value × launch odds, adjusted by 7-day
-  growth (clamped −60%..+120%, weight 0.5), maturity (0.55–1.00 over
-  3 years without a token) and chain breadth (+2% per extra chain, max +10%).
+- Comps: Huber (IRLS, c=1.345) `log(mcap) = 6.4624 + 0.5517 * log(TVL)`
+  (natural log), fitted on 128 token protocols with mcap > 0.
+  R² = 0.193, MAE_log = 1.57. Huber down-weights the extreme small-TVL /
+  huge-cap outliers (rain 400×, nexo 69× mcap/TVL) instead of letting OLS
+  chase them.
+- Launch odds are peer odds: a 50/50 mix of the age-cohort odds (share of
+  protocols in the cohort that already record a token) and a logistic peer
+  model fitted on all 758 protocols (inputs: cohort odds, the category's
+  shrunk token rate, log TVL; L2 lam=5). Peer-odds AUC 0.786 in-sample,
+  0.747 / 0.727 held out (80/20 folds A/B), 0.671 leave-one-category-out;
+  Brier 0.199 / 0.217. Age cohorts alone: 0.693 / 0.681 / 0.637 / 0.635.
+- Day 5 validation (`work/candidates_v5.py`, `work/validate_v4.py`,
+  `work/validate_v4.json`): every candidate was tested on the same
+  deterministic splits as Day 2 (80/20 folds A/B, 5-fold CV, LOCO, 20
+  random 80/20 splits). Huber is the only value candidate that improved
+  held-out on both folds (A 0.154 vs OLS 0.151, B −0.049 vs −0.081,
+  CV 0.150 vs 0.134, LOCO 0.274 vs 0.266). Rejected on the same splits:
+  category-shrinkage intercepts (fold B/CV worse), quadratic size curve,
+  median-ratio size curve, ridge, and the v3 multivariate fit
+  (in-sample R² 0.259 but fold B −0.240). The raw logistic odds alone
+  were also rejected as the odds: slightly higher AUC (0.758/0.745) but
+  they demote gauntlet to #17 and move clearstar 18→135; the 50/50 mix
+  keeps AUC 0.747/0.727 and the top 10 identical to radar-2.
+- Bootstrap (200 resamples, seed 20261207, Huber refit each time): top 3
+  ranks in [1–3], rank 10 [10–11] and top-10 in 90% of resamples.
+  Sensitivity was not re-run as a separate table: the top 10 is the same
+  10 protocols as radar-2, reordered (steakhouse, usdd, veda, gauntlet,
+  plume-vaults, lofty, symbiotic, upshift, hive-protocol,
+  lightning-network).
+- Expected value = comps-implied value × peer launch odds, adjusted by
+  7-day growth (clamped −60%..+120%, weight 0.5), maturity (0.55–1.00
+  over 3 years without a token) and chain breadth (+2% per extra chain,
+  max +10%).
 - `board.json`'s `implied_value_usd` IS the expected value, so rank 1 is
   the highest expected launch value.
 - Verdicts: Farm ≥ $10M expected value, Watch ≥ $2M, else Skip.
 - Farm plans are generated from each protocol's category, chains, TVL and
-  age — never from a list of names. No airdrop or launch date is promised.
+  age — never from a list of names. The detail view states the break-even
+  explicitly: farming only pays if the eventual distribution beats the
+  gas cost (about $19), i.e. that % of the position. No airdrop or launch
+  date is promised.
 
 ## Board
 

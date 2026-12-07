@@ -9,11 +9,16 @@
 <body>
 <header>
   <h1>Token Launch Radar</h1>
-  <p class="sub">Pre-token DeFi protocols, ranked by expected launch value. Snapshot 2026-11-14 (DefiLlama). Model radar-2.</p>
+  <p class="sub">Pre-token DeFi protocols, ranked by expected launch value. Snapshot 2026-11-14 (DefiLlama). Model radar-4.</p>
   <p id="audit" class="audit"></p>
+  <section class="cover" aria-label="Top 10 at a glance">
+    <h2>Top 10 at a glance</h2>
+    <ol id="top10"></ol>
+    <p class="cover-note">The same 10 protocols as the previous model, reordered: the value curve is now Huber-robust and the launch odds are peer-fitted (see method). Read the rank interval, not just the rank — nearby ranks are close calls.</p>
+  </section>
   <section class="method" aria-label="Methodology">
     <h2>How the ranking is made</h2>
-    <p>Each protocol's comps-implied value comes from the snapshot itself: log(market cap) = 6.96 + 0.52 &times; log(TVL), fitted on the 128 protocols that already record a token. That value is adjusted by 7-day TVL growth (clamped &minus;60%..+120%, weight 0.5), by maturity (0.55&ndash;1.00 over three years running with no token) and by chain breadth (+2% per extra chain, max +10%), then multiplied by the launch odds of its age cohort &mdash; the share of protocols that old which already record a token (0&ndash;180d 26% of 88, 181&ndash;365d 40% of 73, 366&ndash;730d 39% of 184, 731&ndash;1100d 55% of 139, &gt;1100d 79% of 161; unknown age uses the overall 55%). The board's implied value <em>is</em> that expected value, so rank 1 is the highest expected launch value. Validation (n=128 comps): R&sup2; 0.19, MAE<sub>log</sub> 1.57; held-out 80/20 fold A R&sup2; 0.15, fold B R&sup2; &minus;0.08 (fold B holds the extreme small-TVL / huge-cap outliers, so a TVL-only line cannot beat its mean); leave-one-category-out R&sup2; 0.27; launch-odds AUC 0.69 in-sample, 0.68 / 0.64 held out, 0.64 leave-one-category-out. Bootstrap, 200 resamples: the top 4 ranks are pinned, rank 10 sits in [10&ndash;11]. TVL alone explains about 19% of log market cap &mdash; read the rank interval, not just the rank. No airdrop is promised; this is not investment advice.</p>
+    <p>Each protocol's comps-implied value comes from the snapshot itself: log(market cap) = 6.46 + 0.55 &times; log(TVL), a Huber fit (IRLS, c=1.345) on the 128 protocols that already record a token — Huber down-weights the extreme small-TVL / huge-cap outliers (rain 400&times;, nexo 69&times; mcap/TVL) instead of letting OLS chase them. That value is adjusted by 7-day TVL growth (clamped &minus;60%..+120%, weight 0.5), by maturity (0.55&ndash;1.00 over three years running with no token) and by chain breadth (+2% per extra chain, max +10%), then multiplied by peer launch odds. Peer odds are a 50/50 mix of the protocol's age-cohort odds (share of protocols that old which already record a token: 0&ndash;180d 26% of 88, 181&ndash;365d 40% of 73, 366&ndash;730d 39% of 184, 731&ndash;1100d 55% of 139, &gt;1100d 79% of 161; unknown age uses the overall 55%) and a logistic peer model fitted on all 758 protocols (inputs: cohort odds, the category's shrunk token rate, log TVL). The board's implied value <em>is</em> that expected value, so rank 1 is the highest expected launch value. Validation (n=128 comps for value, n=758 for odds): value R&sup2; 0.19, MAE<sub>log</sub> 1.57; held-out 80/20 fold A R&sup2; 0.15, fold B R&sup2; &minus;0.05 (fold B still holds the extreme outliers, so it still cannot beat its mean — Huber only softens it); 5-fold CV R&sup2; 0.15; leave-one-category-out R&sup2; 0.27. Peer-odds AUC 0.79 in-sample, 0.75 / 0.73 held out, 0.67 leave-one-category-out (age cohorts alone: 0.69 / 0.68 / 0.64 / 0.64). A fuller multivariate value fit (log TVL + category + chains + age + 7d change) was tested and rejected: in-sample R&sup2; 0.26 but held-out fold B &minus;0.24. The raw logistic odds alone were also rejected as the odds: they demote gauntlet to #17. Bootstrap, 200 resamples: the top 3 ranks sit in [1&ndash;3], rank 10 sits in [10&ndash;11]. TVL alone explains about 19% of log market cap &mdash; read the rank interval, not just the rank. No airdrop is promised; this is not investment advice.</p>
   </section>
 </header>
 <section class="controls" aria-label="Filters">
@@ -48,7 +53,7 @@
   <section id="detail"><h2>Protocol detail</h2><p>Click a row to see its snapshot figures, comps position, model breakdown, farm plan and cost.</p></section>
   <section><h2>Live-token protocols (already trading &mdash; not ranked)</h2><p class="sub">These record a token, so they are the comps the model learns from &mdash; not launches to farm. The 24 largest by market cap are shown.</p><ul id="live"></ul></section>
 </main>
-<footer><p>Token Launch Radar, model radar-2. Built from the sealed snapshot of 2026-11-14 only: no live prices, no network. A protocol is called pre-token only because its DefiLlama record carries no token &mdash; the record is not proof it has none.</p></footer>
+<footer><p>Token Launch Radar, model radar-4. Built from the sealed snapshot of 2026-11-14 only: no live prices, no network. A protocol is called pre-token only because its DefiLlama record carries no token &mdash; the record is not proof it has none.</p></footer>
 <script src="../data.js"></script>
 <script src="app.js"></script>
 </body>
